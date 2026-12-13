@@ -756,5 +756,19 @@ export function simulate(graph, index, incident = false) {
     cost
   const efficient = !mission || cost <= mission.budget * 0.9
   const stars = ok ? 1 + Number(efficient) + Number(time <= 25 && scale >= 65 && quality >= 90) : 0
-  return { ok, errors, steps, cost, tokens, load, time, quality, reliability, security, scale, stars }
+  return {
+    ok,
+    errors,
+    steps,
+    cost,
+    tokens,
+    load,
+    time,
+    quality,
+    reliability,
+    security,
+    scale,
+    stars,
+    processed,
+  }
 }

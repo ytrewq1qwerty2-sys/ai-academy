@@ -22,6 +22,7 @@ const server = createServer(async (req, res) => {
       html: 'text/html',
       svg: 'image/svg+xml',
       png: 'image/png',
+      webp: 'image/webp',
       json: 'application/json',
     }[f.split('.').pop()],
   )
@@ -81,6 +82,38 @@ try {
   }
   await p.goto(url)
   await snap('home')
+  await tap('Двойной смэш')
+  await btn('Отправить задание')
+  await tap('Уточнить задание')
+  await tap('Фото справа')
+  await tap('Цена 490 ₽')
+  await btn('Отправить задание')
+  await p.getByText('Передать в Codex').waitFor()
+  await snap('draft')
+  await tap('Передать в Codex')
+  await tap('Настроить доступ к API')
+  await p.getByText(/не может записать/).waitFor()
+  await p.locator('.toggles').first().getByText('Запись').tap()
+  await p.locator('.skill').tap()
+  await tap('Настроить доступ к API')
+  await p.locator('.toggles').last().getByText('Чтение').tap()
+  await snap('delegation')
+  await tap('Поручить проверку')
+  await p.getByText('Вернуть в Codex').waitFor()
+  await snap('requests')
+  await tap('Вернуть в Codex')
+  await tap('Настроить доступ к API')
+  await tap('По сессии')
+  await tap('Поручить проверку')
+  await p.getByText('Отдать меню клиенту').waitFor()
+  await snap('passed')
+  await p.reload()
+  await tap('Отдать меню клиенту')
+  await snap('delivered')
+  await p.getByText('150 XP', { exact: true }).waitFor()
+  await p.context().clearCookies()
+  await p.evaluate(() => localStorage.removeItem('academy-v3'))
+  await p.reload()
   await tap('Открыть контракт')
   await snap('brief')
   await tap('Собрать систему')

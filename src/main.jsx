@@ -29,6 +29,7 @@ import {
 import { catalog, missions, simulate, price, canLink } from './engine.js'
 import { KEY, block, edge, empty, load, validate, fresh, settle } from './save.js'
 const Canvas = React.lazy(() => import('./Canvas.jsx'))
+import Live from './Live.jsx'
 import Landscape from './Landscape.jsx'
 import './ui.css'
 
@@ -418,7 +419,7 @@ function App() {
       setRun(null)
       go('home')
     } catch {
-      alert('Импорт не выполнен. Проверь файл Studio 0.3 и свободное место.')
+      alert('Импорт не выполнен. Проверь файл сохранения и свободное место.')
     }
   }
   const busy = run?.busy,
@@ -453,7 +454,20 @@ function App() {
           </button>
         </header>
       )}
-      {page === 'home' && (
+      {page === 'home' && i === 0 && (
+        <Live
+          s={s}
+          set={set}
+          go={go}
+          brief={() => show('brief')}
+          openGraph={current}
+          lab={() => {
+            go('lab')
+            setRun(null)
+          }}
+        />
+      )}
+      {page === 'home' && i !== 0 && (
         <>
           <div className="hero">
             <Landscape />
@@ -466,6 +480,9 @@ function App() {
               <b>{money(s.cash)}</b>
             </div>
           </div>
+          <button className="row backroom" onClick={() => patch({ level: 0 })}>
+            Живая студия · Burger Lab <ChevronRight size={17} />
+          </button>
           <section className="contract">
             <div className="between">
               <small className="green">
@@ -597,6 +614,16 @@ function App() {
               Восстановить до импорта
             </button>
           )}
+          <button
+            className="row"
+            onClick={() => {
+              patch({ level: 0 })
+              go('home')
+            }}
+          >
+            Живая студия · Burger Lab
+            <ChevronRight />
+          </button>
           <h3>Академия</h3>
           {missions.map((a, j) => (
             <button
@@ -613,7 +640,7 @@ function App() {
             </button>
           ))}
           <p>
-            Studio 0.3 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
+            Studio 0.4 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
           </p>
         </>
       )}
@@ -738,7 +765,21 @@ function App() {
                   </p>
                 </>
               ) : (
-                <Lesson i={i} />
+                <>
+                  {i === 0 && !editor && (
+                    <button
+                      className="row"
+                      onClick={() => {
+                        go('home')
+                        close()
+                      }}
+                    >
+                      В живую студию
+                      <ChevronRight />
+                    </button>
+                  )}
+                  <Lesson i={i} />
+                </>
               )}
               {incident && !lab && <p className="bad">{m.incident}</p>}
               <p>

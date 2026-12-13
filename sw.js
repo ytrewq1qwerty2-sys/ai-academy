@@ -1,4 +1,4 @@
-const CACHE="academy-studio-6fd89077e4e9cf", URLS=["./","index.html","manifest.json","icon.svg","touch.png","assets/Canvas-VTg3uQ0-.css","assets/Canvas-eJdLX2ut.js","assets/index-DYOTNtVK.css","assets/index-DuQeuEHk.js"];
+const CACHE="academy-studio-a10b4cca5fe385", URLS=["./","index.html","manifest.json","icon.svg","touch.png","assets/Canvas-2odqqGmm.js","assets/Canvas-VTg3uQ0-.css","assets/index-CgH2osL_.css","assets/index-vDWTuu0t.js","assets/menu-9-GIFCUp.webp","assets/studio-8eLf40DR.webp"];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE)
  await cache.addAll(URLS.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})))

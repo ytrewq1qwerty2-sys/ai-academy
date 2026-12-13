@@ -1,7 +1,8 @@
+import { block, edge } from './blocks.js'
+export { block, edge }
+import { readScene } from './studio.js'
 import { catalog, missions, canLink } from './engine.js'
 export const KEY = 'academy-v3'
-export const block = (id, kind, y, x = 0) => ({ id, type: 'block', position: { x, y }, data: { kind } })
-export const edge = (source, target) => ({ id: source + '-' + target, source, target })
 export const empty = () => ({
   nodes: [block('in', 'input', 0), block('out', 'output', 480)],
   edges: [],
@@ -84,6 +85,7 @@ function validGraph(g) {
   return graph
 }
 export function validate(s) {
+  if (s.live !== undefined) s.live = readScene(s.live)
   const num = (n) => Number.isSafeInteger(n) && n >= 0 && n < 1e12
   const level = (n) => num(n) && n < missions.length
   check(
