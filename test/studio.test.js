@@ -14,6 +14,10 @@ test('an agent needs a procedure, a scoped tool and an independent reviewer', ()
     phase: 'review',
     prompt: 'Смэш справа 490',
     secure: true,
+    files: true,
+    server: true,
+    vault: true,
+    secret: 'new',
     access: 'write',
     qa: 'read',
     tested: true,
@@ -37,6 +41,10 @@ test('a second server spreads load but does not bypass permission checks', () =>
     phase: 'review',
     prompt: 'Смэш справа 490',
     secure: true,
+    files: true,
+    server: true,
+    vault: true,
+    secret: 'new',
     gate: 'session',
     access: 'write',
     qa: 'read',
@@ -68,4 +76,35 @@ test('photography rewards a framed live ad only once', () => {
   )
   assert.equal(paid.cash, 2120)
   assert.equal(photoReward(paid, best), paid)
+})
+
+test('Skill, permissions, routing and key rotation are independent', () => {
+  const d = {
+    ...start,
+    phase: 'review',
+    prompt: 'Смэш справа 490',
+    secure: true,
+    files: true,
+    access: 'write',
+    server: true,
+    vault: true,
+    gate: 'session',
+    secret: 'new',
+    qa: 'read',
+    tested: true,
+  }
+  for (const change of [
+    { files: false },
+    { server: false },
+    { vault: false },
+    { secret: 'exposed' },
+    { secret: 'revoked' },
+  ])
+    assert(!inspect({ ...d, ...change }).ready)
+  const { files, server, vault, secret, ...old } = d
+  const migrated = validate({ ...fresh(), live: old }).live
+  assert.equal(migrated.phase, 'route')
+  assert(!inspect(migrated).ready)
+  assert.equal(validate({ ...fresh(), live: { ...old, phase: 'sent' } }).live.phase, 'sent')
+  assert.throws(() => validate({ ...fresh(), live: { ...d, secret: 'fake' } }))
 })

@@ -2,7 +2,12 @@ import { simulate } from './engine.js'
 import { block, edge } from './blocks.js'
 
 export const start = {
-  phase: 'chat',
+  phase: 'order',
+  paid: false,
+  files: false,
+  server: false,
+  vault: false,
+  secret: 'exposed',
   prompt: '',
   access: 'read',
   secure: false,
@@ -23,7 +28,7 @@ export function buildScene(d) {
   const kinds = [
     'input',
     'dev',
-    ...(d.secure ? ['cloud'] : []),
+    ...(d.server ? ['cloud'] : []),
     ...(d.gate === 'validator' ? ['validator'] : []),
     'image',
     'output',
@@ -31,7 +36,11 @@ export function buildScene(d) {
   const nodes = kinds.map((kind, i) => {
     const n = block('live_' + kind, kind, 120 * i)
     if (kind === 'dev')
-      Object.assign(n.data, { tool: 'files', access: d.access, skill: d.secure ? 'secure' : '' })
+      Object.assign(n.data, {
+        tool: d.files ? 'files' : '',
+        access: d.access,
+        skill: d.secure ? 'secure' : '',
+      })
     if (kind === 'cloud') n.data.mode = d.gate === 'session' ? 'guard' : 'vault'
     return n
   })
@@ -40,13 +49,25 @@ export function buildScene(d) {
 export function inspect(d, boost = false) {
   const graph = buildScene(d)
   const test = simulate(graph, 0, true, boost)
-  const allowed = d.qa === 'read' && d.access === 'write'
+  const allowed =
+    d.files && d.server && d.vault && d.secret === 'new' && d.qa === 'read' && d.access === 'write'
   return { graph, test, allowed, ready: allowed && test.ok && design(d.prompt).ready }
 }
 export function readScene(d) {
   if (
     !d ||
-    !['chat', 'draft', 'code', 'handoff', 'review', 'sent'].includes(d.phase) ||
+    ![
+      'order',
+      'alarm',
+      'assign',
+      'route',
+      'chat',
+      'draft',
+      'code',
+      'handoff',
+      'review',
+      'sent',
+    ].includes(d.phase) ||
     typeof d.prompt !== 'string' ||
     d.prompt.length > 240 ||
     !['read', 'write', 'admin'].includes(d.access) ||
@@ -56,5 +77,23 @@ export function readScene(d) {
     typeof d.tested !== 'boolean'
   )
     throw Error('Повреждена сцена')
+  // Studio 0.5 coupled Secure API and server placement. Keep completed contracts intact.
+  if (!('secret' in d)) {
+    d = {
+      ...d,
+      files: true,
+      server: d.secure,
+      vault: d.secure,
+      secret: d.phase === 'sent' ? 'new' : 'exposed',
+    }
+    if (['review', 'handoff'].includes(d.phase)) d = { ...d, phase: 'route', tested: false }
+  }
+  if (d.paid === undefined) d = { ...d, paid: false }
+  if (
+    ![d.paid, d.files, d.server, d.vault].every((v) => typeof v === 'boolean') ||
+    !['exposed', 'revoked', 'new'].includes(d.secret) ||
+    (d.secret === 'new' && !(d.server && d.vault))
+  )
+    throw Error('Повреждены настройки API')
   return Object.fromEntries(Object.keys(start).map((key) => [key, d[key]]))
 }

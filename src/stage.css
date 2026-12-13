@@ -1,0 +1,489 @@
+.cityhome:has(.stage) {
+  padding-bottom: 0;
+}
+main:not(.editor) > header {
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+  gap: 5px;
+}
+main .brand {
+  font-size: 16px;
+  gap: 5px;
+}
+.brand svg {
+  width: 23px;
+}
+main .level {
+  font-size: 12px;
+  border: 0;
+  background: none;
+  padding: 0;
+  gap: 4px;
+  position: relative;
+  min-height: 44px;
+}
+.level:after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, var(--accent) var(--progress), var(--line) var(--progress));
+}
+.funds {
+  font-size: 14px;
+  white-space: nowrap;
+}
+main nav {
+  height: calc(68px + env(safe-area-inset-bottom));
+}
+nav button {
+  min-height: 44px;
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -19px;
+  height: calc(100dvh - 124px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  min-height: 430px;
+  position: relative;
+  background: var(--bg);
+  --orange: var(--accent);
+  --cyan: var(--accent);
+}
+.project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 19px 4px;
+  z-index: 1;
+}
+.project button:first-child {
+  text-align: left;
+  margin-right: auto;
+}
+.project strong {
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  gap: 6px;
+  line-height: 1.25;
+}
+.set {
+  position: relative;
+  min-height: 165px;
+  flex: 1;
+  background: radial-gradient(closest-side, #38424b55, transparent);
+  overflow: hidden;
+}
+.set canvas,
+.pipes {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+}
+.actor {
+  position: absolute;
+  width: 34%;
+  height: 45%;
+  top: 30%;
+  left: 15%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.actor strong,
+.speaker {
+  background: #101518ed;
+  color: #bbf86a;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px #0004;
+}
+.lumi {
+  left: 50%;
+  top: 27%;
+}
+.lumi strong {
+  color: #b6edff;
+}
+.speech {
+  position: absolute;
+  right: 9%;
+  top: 7%;
+  font-size: 14px;
+  font-weight: 600;
+  background: #eff3f5;
+  color: #182022;
+  padding: 11px 15px;
+  border-radius: 13px 13px 13px 3px;
+}
+.speech:after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 34%;
+  border: 5px solid transparent;
+  border-top: 8px solid #eff3f5;
+}
+.stage .worktray {
+  max-height: 58%;
+  min-height: 0;
+  flex: 0 1 auto;
+  padding: 16px 19px;
+  background: var(--panel);
+  animation: arrive 0.24s ease-out;
+  border-top: 1px solid var(--line);
+}
+.stage .worktray h2 {
+  font-size: 22px;
+  margin: 6px 0 9px;
+}
+.stage .worktray p {
+  font-size: 15px;
+  margin: 5px 0 12px;
+  line-height: 1.32;
+}
+.stage .primary {
+  min-height: 47px;
+  border-radius: 12px;
+}
+.stage .setup {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 6px 0;
+}
+.stage .skill,
+.stage .toggles button {
+  min-height: 44px;
+}
+.stage .skill {
+  padding: 7px;
+  margin: 6px 0;
+}
+.stage .under,
+.stage .diff {
+  min-height: 42px;
+  margin: 0;
+}
+.stage .billboard {
+  position: absolute;
+  inset: 5% 4%;
+  width: 92%;
+  height: 90%;
+  z-index: 1;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(6px);
+    opacity: 0.6;
+  }
+}
+.view1 .set:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--bg), transparent 25%, transparent 72%, var(--bg));
+  pointer-events: none;
+}
+.speaker {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  z-index: 1;
+  bottom: 4%;
+  left: 5%;
+  gap: 5px;
+  color: white;
+  min-height: 44px;
+}
+.transfer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--bg);
+  border-radius: 32px;
+  padding: 5px 16px 5px 5px;
+  touch-action: none;
+  font-size: 16px;
+  font-weight: 550;
+  user-select: none;
+}
+.transfer b,
+.token {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+.view2 .set {
+  background: radial-gradient(var(--line) 1px, transparent 1px) center/18px 18px;
+  margin: 4px 0;
+}
+.pipes {
+  pointer-events: none;
+  fill: none;
+  stroke: #59636a;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.flow {
+  stroke: var(--accent);
+  animation: dataPulse 1.2s linear infinite;
+  stroke-width: 3;
+}
+.leak {
+  stroke: var(--danger);
+}
+@keyframes dataPulse {
+  to {
+    stroke-dashoffset: -33;
+  }
+}
+.machine {
+  position: absolute;
+  width: 43%;
+  height: 33%;
+  left: 6%;
+  top: 0;
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  justify-content: center;
+  font-weight: 550;
+  font-size: 14px;
+}
+.machine b {
+  color: var(--muted);
+  font: 12px monospace;
+}
+.m1 {
+  left: 50%;
+  top: 33%;
+  color: var(--accent);
+}
+.m2 {
+  top: 66%;
+}
+.token {
+  position: absolute;
+  top: calc(50% - 24px);
+  left: calc(28.3% - 24px);
+  background: #ff917c;
+  border-radius: 16px;
+  color: #231714;
+  touch-action: none;
+  box-shadow: 0 0 0 6px #ff917c19;
+  transition: none;
+}
+.token.safe {
+  background: #bbf86a;
+  box-shadow: none;
+}
+.machine svg,
+.flat canvas {
+  display: none;
+}
+.flat .machine svg {
+  display: block;
+  position: absolute;
+  top: 20%;
+}
+@media (max-height: 730px) {
+  .project {
+    padding: 3px 14px;
+  }
+  .project strong {
+    font-size: 19px;
+  }
+  .stage .worktray {
+    padding: 10px 14px;
+  }
+  .speech {
+    top: 1%;
+    font-size: 12px;
+    padding: 7px;
+  }
+  .actor strong {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .stage .worktray p {
+    font-size: 14px;
+  }
+  .machine {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  main .brand {
+    font-size: 14px;
+  }
+  .brand svg {
+    width: 18px;
+  }
+  .funds {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow,
+  .stage .worktray {
+    animation: none;
+  }
+}
+.stage .worktray .livefoot {
+  display: flex;
+}
+.stage .worktray {
+  width: 100%;
+}
+.categories,
+.journey,
+.samples {
+  display: flex;
+  gap: 5px;
+}
+.categories {
+  flex-wrap: wrap;
+}
+.categories button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.categories button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+main:not(.editor) > h1 {
+  font-size: 28px;
+}
+main:not(.editor, .cityhome) > header {
+  margin-bottom: 20px;
+}
+.journey {
+  margin: 18px 0;
+}
+.journey i {
+  height: 5px;
+  flex: 1;
+  background: var(--line);
+}
+.journey .earned,
+.samples .good {
+  background: var(--accent);
+}
+main details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+main summary {
+  cursor: pointer;
+}
+.samples {
+  position: absolute;
+  z-index: 1;
+  right: 5%;
+  bottom: 4%;
+  display: grid;
+  grid-template-columns: repeat(10, 6px);
+  gap: 3px;
+  background: #12191f;
+  padding: 9px;
+  border-radius: 8px;
+}
+.samples i {
+  height: 6px;
+  border-radius: 50%;
+  background: #697982;
+  animation: light 0.18s both;
+}
+.samples .lost {
+  background: #ff917c;
+}
+.live-sent .receipt b {
+  color: var(--accent);
+  animation: arrive 0.45s;
+}
+@media (max-height: 740px) {
+  .stage .worktray {
+    max-height: 62%;
+  }
+  .stage .setup {
+    padding: 5px 8px;
+  }
+  .stage .skill em {
+    font-size: 12px;
+  }
+  .stage .skill {
+    margin: 4px 0;
+  }
+  .stage .setup .skill {
+    min-height: 44px;
+  }
+  .stage .worktray .voice small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 740px) {
+  .live-code .voice,
+  .live-code .setup label,
+  .live-code .skill em,
+  .live-handoff .voice {
+    display: none;
+  }
+  .live-code .stage .worktray,
+  .live-handoff .stage .worktray {
+    padding: 5px 12px 9px;
+  }
+  .live-code .setup,
+  .live-handoff .setup {
+    padding: 0;
+    margin: 3px 0;
+    background: none;
+  }
+  .live-code .stage .setup .skill {
+    margin: 3px 0;
+    padding: 4px 10px;
+  }
+  .stage .worktray .toggles {
+    margin: 3px 0;
+  }
+  .stage .set {
+    min-height: 145px;
+  }
+  .live-sent .receipt {
+    margin: 5px 0;
+  }
+  .live-sent .stage .worktray p {
+    margin-bottom: 5px;
+  }
+  .live-sent .stage .worktray {
+    padding-top: 6px;
+    padding-bottom: 4px;
+  }
+  .live-sent .voice small {
+    display: none;
+  }
+}
+.stage .worktray {
+  scrollbar-width: thin;
+}
+.live-code .stage .worktray .bad,
+.live-handoff .stage .worktray .bad {
+  margin: 3px 0;
+}

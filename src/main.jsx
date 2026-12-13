@@ -32,7 +32,7 @@ const Canvas = React.lazy(() => import('./Canvas.jsx'))
 import Office from './Office.jsx'
 import { start } from './studio.js'
 import Live from './Live.jsx'
-import Landscape from './Landscape.jsx'
+import Stage from './Stage.jsx'
 import './ui.css'
 
 const money = (n) => n.toLocaleString('ru-RU') + ' ₡'
@@ -150,6 +150,7 @@ function Config({ node, edit, remove, connect, close }) {
   )
 }
 function Library({ add, kit = [] }) {
+  const [category, choose] = useState('agent')
   const [all, setAll] = useState(!kit.length)
   return (
     <>
@@ -169,7 +170,17 @@ function Library({ add, kit = [] }) {
           инструменты в пределах выданных прав. Все цены в ₡ условные.
         </p>
       )}
+      {!add && (
+        <div className="categories">
+          {Object.entries(groups).map(([k, name]) => (
+            <button key={k} aria-pressed={category === k} onClick={() => choose(k)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       {Object.entries(groups).map(([id, title]) => {
+        if (!add && id !== category) return null
         if (add && ['skill', 'tool'].includes(id)) return null
         const Tag = add ? 'button' : 'div'
         return (
@@ -273,7 +284,17 @@ function Report({ result: r, m, incident, first, close, hint, next }) {
 let blocked = false,
   initial
 try {
-  initial = load(localStorage)
+  const existing = load(localStorage)
+  const raw = localStorage.getItem(KEY)
+  if (
+    raw &&
+    existing.live &&
+    !('secret' in JSON.parse(raw).live) &&
+    !localStorage.getItem(KEY + '-studio05')
+  ) {
+    localStorage.setItem(KEY + '-studio05', raw)
+  }
+  initial = existing
 } catch {
   blocked = true
   initial = fresh()
@@ -289,6 +310,7 @@ function App() {
   const [s, set] = useState(initial),
     [page, go] = useState('home'),
     [sheet, show] = useState(null)
+  const [district, visit] = useState(false)
   const [id, select] = useState(),
     [from, source] = useState(),
     [run, setRun] = useState(null),
@@ -298,6 +320,7 @@ function App() {
       ? 'Сохранение недоступно. Запись отключена, исходные данные сохранены. Импортируй копию в профиле.'
       : '',
   )
+  useEffect(() => visit(false), [page, s.level])
   const lab = page === 'lab',
     editor = lab || page === 'build',
     i = s.level,
@@ -451,9 +474,14 @@ function App() {
             </svg>
             AI Academy
           </div>
-          <button className="level" onClick={() => go('profile')}>
+          <button
+            className="level"
+            style={{ '--progress': (s.xp % 150) / 1.5 + '%' }}
+            onClick={() => go('profile')}
+          >
             Ур. {1 + Math.floor(s.xp / 150)} <span>{s.xp} XP</span>
           </button>
+          <b className="funds">{money(s.cash)}</b>
         </header>
       )}
       {page === 'home' && i === 0 && (
@@ -471,63 +499,61 @@ function App() {
       )}
       {page === 'home' && i !== 0 && (
         <>
-          <Office
-            other
-            s={s}
-            set={set}
-            d={s.live || start}
-            brief={() => show('brief')}
-            openGraph={current}
-            lab={() => patch({ level: 0 })}
-            fallback={
-              <div className="hero">
-                <Landscape />
-                <div className="info">
-                  <small>Сезон 01 / Истоки</small>
-                  <h1>Моя студия</h1>
+          {district ? (
+            <Office
+              other
+              s={s}
+              set={set}
+              d={s.live?.phase === 'sent' ? s.live : { ...start, phase: 'chat' }}
+              brief={() => show('brief')}
+              openGraph={current}
+              lab={() => {
+                visit(false)
+                patch({ level: 0 })
+              }}
+              fallback={<p>Для прогулки нужен WebGL 2.</p>}
+            />
+          ) : (
+            <Stage
+              s={s}
+              d={start}
+              brief={() => show('brief')}
+              city={() => visit(true)}
+              show={(name) => (name === 'codex' ? current() : show('brief'))}
+              step={() => show('brief')}
+            >
+              <div className="worktray">
+                <div className="between">
+                  <small>
+                    Контракт {number(i)} / {String(missions.length).padStart(2, '0')}
+                  </small>
+                  <b className="green">{s.completed[i] ? 'Повтор' : '+' + money(m.reward)}</b>
                 </div>
-                <div className="balance">
-                  <small>Капитал</small>
-                  <b>{money(s.cash)}</b>
+                <h2>{m.topic}</h2>
+                <p>{m.brief}</p>
+                <button className="primary" onClick={() => (s.boards[i] ? current() : show('brief'))}>
+                  {s.boards[i] ? 'Продолжить сборку' : 'Открыть контракт'} <ChevronRight />
+                </button>
+                <div className="livefoot">
+                  <button onClick={() => patch({ level: 0 })}>Burger Lab</button>
+                  <button
+                    onClick={() => {
+                      go('lab')
+                      setRun(null)
+                    }}
+                  >
+                    <FlaskConical size={16} />
+                    Песочница
+                  </button>
                 </div>
               </div>
-            }
-          />
-          <button className="row backroom" onClick={() => patch({ level: 0 })}>
-            Живая студия · Burger Lab <ChevronRight size={17} />
-          </button>
-          <section className="contract">
-            <div className="between">
-              <small className="green">
-                Контракт {number(i)} / {String(missions.length).padStart(2, '0')}
-              </small>
-              <b>+{money(m.reward)}</b>
-            </div>
-            <h1>{m.title}</h1>
-            <p className="lead">{m.brief}</p>
-            <div className="between meta">
-              <span>{m.topic}</span>
-              <span>Лимит {money(m.budget)}</span>
-            </div>
-            <button className="primary" onClick={() => (s.boards[i] ? current() : show('brief'))}>
-              {s.boards[i] ? 'Продолжить сборку' : 'Открыть контракт'}
-              <ChevronRight />
+            </Stage>
+          )}
+          {district && (
+            <button className="row" onClick={() => visit(false)}>
+              Вернуться в студию
             </button>
-          </section>
-          <button
-            className="row shortcut"
-            onClick={() => {
-              go('lab')
-              setRun(null)
-            }}
-          >
-            <FlaskConical />
-            <span>
-              <b>Песочница</b>
-              <p>Эксперименты без расходов</p>
-            </span>
-            <ChevronRight />
-          </button>
+          )}
         </>
       )}
       {page === 'map' && (
@@ -536,6 +562,11 @@ function App() {
             Сезон 01 · {s.completed.length} из {missions.length}
           </small>
           <h1>Путь инженера</h1>
+          <div className="journey">
+            {missions.map((a, j) => (
+              <i key={a.title} className={j < s.completed.length ? 'earned' : ''} />
+            ))}
+          </div>
           <div className="trail">
             <svg
               aria-hidden="true"
@@ -593,6 +624,14 @@ function App() {
               </div>
             ))}
           </div>
+          <h3>Практика в симуляторе</h3>
+          {s.completed.length === 0 && <p>Здесь появятся навыки из принятых заказов.</p>}
+          {s.completed.map(({ level }) => (
+            <details key={level}>
+              <summary>{missions[level].topic}</summary>
+              <p>{missions[level].why}</p>
+            </details>
+          ))}
           <p>XP и звёзды отражают опыт в игре. Практика вне игры оценивается отдельно.</p>
           <button
             className="row"
@@ -653,7 +692,7 @@ function App() {
             </button>
           ))}
           <p>
-            Studio 0.5 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
+            Studio 0.6 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
           </p>
         </>
       )}

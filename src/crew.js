@@ -5,8 +5,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const { PI, sin, cos } = Math
 const { smoothstep, damp, lerp } = T.MathUtils
 const sides = [-1, 1]
-const ink = 0x282134,
-  steel = 0x63627b
+const ink = 0x1c2328,
+  steel = 0x505a62
 const box = (w, h, d, r, detail = 1) => new RoundedBoxGeometry(w, h, d, detail, r)
 const ball = (w, h = w, d = w) => new T.SphereGeometry(1, 16, 10).scale(w, h, d)
 const drum = (r, h, n = 24) => new T.CylinderGeometry(r, r, h, n)
@@ -73,7 +73,7 @@ function visor(head, qa) {
     emissiveMap: map,
     emissive: 0xffffff,
     color: 0x151515,
-    specular: 0x38334c,
+    specular: 0x303a41,
     shininess: 85,
   })
   child(head, new T.Mesh(g, glass), 0, 0, 0.389)
@@ -82,8 +82,8 @@ function visor(head, qa) {
     if (next === expression) return
     expression = next
     const light = ctx.createLinearGradient(0, 0, 80, 256)
-    light.addColorStop(0, '#322b49')
-    light.addColorStop(0.52, '#090919')
+    light.addColorStop(0, '#29333a')
+    light.addColorStop(0.52, '#05090c')
     light.addColorStop(1, qa ? '#141432' : '#2e1923')
     ctx.fillStyle = light
     ctx.fillRect(0, 0, 384, 256)
@@ -101,12 +101,12 @@ function visor(head, qa) {
     ctx.fillRect(0, -12, 20, 30)
     ctx.restore()
     ctx.save()
-    ctx.strokeStyle = qa ? '#49fffa' : '#ffce42'
+    ctx.strokeStyle = qa ? '#a9f6ff' : '#ceff76'
     ctx.lineCap = 'round'
-    ctx.shadowColor = qa ? '#00ffeb' : '#ff7300'
+    ctx.shadowColor = qa ? '#00ffeb' : '#a4ff59'
     function lightStroke(w) {
       ctx.lineWidth = w
-      ctx.shadowBlur = 31
+      ctx.shadowBlur = 15
       ctx.stroke()
       ctx.shadowBlur = 11
       ctx.stroke()
@@ -125,15 +125,6 @@ function visor(head, qa) {
         ctx.bezierCurveTo(x - 34, 80, x + 34, 80, x + 37, 149)
       }
       lightStroke(next === 'busy' ? 32 : 19)
-      if (qa) {
-        ctx.beginPath()
-        for (let i = 0; i < 3; i++) {
-          const a = x + s * (27 + i * 13)
-          ctx.moveTo(a, 172)
-          ctx.lineTo(a + s * 6, 186)
-        }
-        lightStroke(5)
-      }
     }
     ctx.restore()
     map.needsUpdate = true
@@ -143,9 +134,9 @@ function visor(head, qa) {
 function robot(scene, qa, plastic, led, shadow) {
   const side = qa ? 1 : -1,
     pick = qa ? 'qa' : 'codex'
-  const shell = qa ? 0xba73ed : 0xffe6dc,
-    trim = qa ? 0x17c6c8 : 0xff7121
-  const glow = qa ? 0x52fff5 : 0xffdb53
+  const shell = qa ? 0x98b2bb : 0xf6f2e7,
+    trim = qa ? 0xd6e5ec : 0xb6da55
+  const glow = qa ? 0x90f4ff : 0xc4ff61
   const root = child(scene, new T.Group(), side * 1.68)
   root.userData.pick = pick
   const shade = child(root, new T.Mesh(new T.PlaneGeometry(1.7, 1.3), shadow), 0, 0.015, 0)
@@ -163,7 +154,7 @@ function robot(scene, qa, plastic, led, shadow) {
       put(drum(0.206, 0.107), trim, s * 0.591, -0.035, -0.028, 0, 0, PI / 2)
       put(drum(0.177, 0.037), steel, s * 0.651, -0.035, -0.028, 0, 0, PI / 2)
       put(ring(0.182, 0.011), ink, s * 0.638, -0.035, -0.028, 0, PI / 2)
-      put(drum(0.16, 0.039), qa ? 0x10516b : 0xaf3917, s * 0.666, -0.035, -0.028, 0, 0, PI / 2)
+      put(drum(0.16, 0.039), qa ? 0x374850 : 0x394224, s * 0.666, -0.035, -0.028, 0, 0, PI / 2)
     }
     if (!qa) {
       put(new T.TorusGeometry(0.541, 0.052, 8, 36, PI).scale(1, 0.907, 1), trim, 0, 0.035, -0.036)
@@ -307,7 +298,7 @@ function robot(scene, qa, plastic, led, shadow) {
       dt,
     )
     const blink = !reduce && (t + (qa ? 1.4 : 0.36)) % (qa ? 3.7 : 4.1) < 0.127
-    face(blink ? 'blink' : typing ? 'busy' : 'smile')
+    face(blink ? 'blink' : state.phase === 'sent' ? 'smile' : 'busy')
     arms.forEach((move, i) => move(reduce ? 0 : t, tap, sides[i] === -side ? reach : 0, away))
   }
 }

@@ -13,13 +13,13 @@ import {
   X,
   Workflow,
   CodeXml,
-  ChevronRight,
   ClipboardCheck,
 } from 'lucide-react'
 import { design, inspect, start } from './studio.js'
 import { settle } from './save.js'
 import { missions } from './engine.js'
 import './live.css'
+import Stage, { Slide } from './Stage.jsx'
 import Office from './Office.jsx'
 
 function Screen({ d, working, large = false }) {
@@ -50,17 +50,17 @@ function Screen({ d, working, large = false }) {
       <div className="codeScreen">
         <div>
           <Monitor /> <span>Сайт</span>
-          {!d.secure && <KeyRound className="keybad" />}
+          {!d.server && <KeyRound className="keybad" />}
         </div>
         <span className="wireLive">{d.gate === 'none' ? <ArrowRight /> : <ShieldCheck />}</span>
         <div>
           <Cloud />
           <span>Сервер</span>
-          {d.secure && <KeyRound className="keyok" />}
+          {d.server && <KeyRound className="keyok" />}
         </div>
         <b>
           {d.phase === 'code'
-            ? d.secure
+            ? d.server
               ? 'Ключ на сервере'
               : 'Ключ виден в браузере'
             : d.gate === 'none'
@@ -132,6 +132,7 @@ function Overlay({ close, children }) {
 }
 export default function Live({ s, set, go, brief, openGraph, lab }) {
   const d = s.live || start
+  const [city, visit] = useState(false)
   const [working, work] = useState('')
   const [detail, show] = useState('')
   const [alertMsg, say] = useState('')
@@ -146,6 +147,7 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
   }
   const step = (phase, diff = {}) => {
     patch({ phase, ...diff })
+    navigator.vibrate?.(10)
     window.scrollTo(0, 0)
   }
   useEffect(() => {
@@ -153,7 +155,7 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
     window.scrollTo(0, 0)
     const timer = setTimeout(
       () => {
-        step(working, working === 'review' ? { tested: true } : {})
+        step(working === 'code' ? 'assign' : working, working === 'review' ? { tested: true } : {})
         work('')
         navigator.vibrate?.(12)
       },
@@ -172,13 +174,18 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
     work('draft')
   }
   function prepare() {
+    if (!d.files) return say('Нет доступа к проекту. Подключи File MCP.')
     if (d.access !== 'write')
       return say(
         d.access === 'read'
           ? 'Codex видит проект, но не может записать изменения.'
           : 'Админ может менять чужие права. Для правки файлов хватит записи.',
       )
-    step('handoff')
+    if (!d.secure)
+      return say(
+        'Codex получил доступ к файлам, но в плане нет процедуры работы с секретом. Установи Skill.',
+      )
+    step(d.secret === 'new' ? 'handoff' : 'route', { tested: false })
   }
   function delegate() {
     if (d.qa !== 'read')
@@ -194,7 +201,7 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
     if (!ready || !d.tested || d.phase !== 'review') return
     set((prev) => ({
       ...settle(prev, 0, test),
-      live: { ...d, phase: 'sent' },
+      live: { ...d, phase: 'sent', paid: !s.completed.length },
       boards: prev.boards[0] ? prev.boards : { ...prev.boards, 0: graph },
     }))
     navigator.vibrate?.([20, 40, 25])
@@ -205,7 +212,17 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
     code = d.phase === 'code',
     handoff = d.phase === 'handoff',
     review = d.phase === 'review'
-  const robot = working === 'review' || review || handoff ? 'qa' : 'codex'
+  const order = d.phase === 'order',
+    assign = d.phase === 'assign',
+    alarm = d.phase === 'alarm',
+    route = d.phase === 'route'
+  const connected = d.server && d.vault && d.secret === 'new'
+  const reward = missions[0].reward - test.cost
+  const rotate = () => {
+    if (d.secret === 'exposed') patch({ secret: 'revoked' })
+    else if (!d.server || !d.vault) say('Новый ключ снова станет виден. Подготовь серверное хранилище.')
+    else patch({ secret: 'new' })
+  }
   const note = !art.burger
     ? 'Что именно нужно показать на фото?'
     : !art.right
@@ -215,297 +232,371 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
         : 'Фото справа, цена читается. Подключим генератор к сайту?'
   return (
     <section className={'live live-' + d.phase}>
-      <Office
-        s={s}
-        set={set}
-        d={d}
-        working={working}
-        passed={test.ok}
-        show={show}
-        brief={brief}
-        lab={lab}
-        openGraph={openGraph}
-        fallback={
-          <>
-            <div className="liveheading">
-              <button onClick={brief}>
-                Burger Lab <ChevronRight size={17} />
-              </button>
-              <span>{s.cash.toLocaleString('ru-RU')} ₡</span>
-            </div>
-            <div className="room">
-              <button
-                className="billboard"
-                aria-label="Увеличить экран"
-                onClick={() => show(code || handoff ? 'diff' : 'screen')}
-              >
-                <Screen d={d} working={working} />
-              </button>
-              {['codex', 'qa'].map((name) => (
-                <button
-                  key={name}
-                  className={'robot ' + name + (robot === name && !chat && !sent ? ' speaking' : '')}
-                  onClick={() => show(name)}
-                >
-                  <span>{name === 'codex' ? 'Codex' : 'Луми · QA'}</span>
-                </button>
-              ))}
-              {working === 'review' && (
-                <div className="relay">
-                  <ClipboardCheck size={18} />
+      {city ? (
+        <Office
+          s={s}
+          set={set}
+          d={{ ...d, phase: sent ? 'sent' : 'chat' }}
+          other
+          brief={() => visit(false)}
+          lab={() => visit(false)}
+          openGraph={openGraph}
+          fallback={
+            <button className="under" onClick={() => visit(false)}>
+              Город требует WebGL 2 · Вернуться
+            </button>
+          }
+        />
+      ) : (
+        <Stage
+          {...{ s, d, working, brief, show, step, patch, say }}
+          city={() => visit(true)}
+          screen={<Screen d={d} working={working} />}
+        >
+          <div className="worktray" key={working || d.phase}>
+            <div className="interaction" aria-live="polite">
+              {working ? (
+                <div className="voice">
+                  <small>
+                    {working === 'review'
+                      ? 'Луми · субагент'
+                      : working === 'draft'
+                        ? 'ChatGPT · макет'
+                        : 'Codex · агент'}
+                  </small>
+                  <p>
+                    {working === 'review'
+                      ? 'Пробую один заказ и 49 запросов без входа…'
+                      : working === 'draft'
+                        ? 'Собираю меню по твоему заданию…'
+                        : 'Подключаю генератор к сайту…'}
+                  </p>
                 </div>
-              )}
-            </div>
-          </>
-        }
-      >
-        <div className="worktray" key={working || d.phase}>
-          <div className="chapters">
-            {['Промпт', 'Разработка', 'Проверка', 'Сдача'].map((label, j) => {
-              const current = sent ? 3 : review || handoff ? 2 : code ? 1 : 0
-              return (
-                <span className={j <= current ? 'lit' : ''} key={label}>
-                  {label}
-                </span>
-              )
-            })}
-          </div>
-          <div className="interaction" aria-live="polite">
-            {working ? (
-              <div className="voice">
-                <small>
-                  {working === 'review'
-                    ? 'Луми · субагент'
-                    : working === 'draft'
-                      ? 'ChatGPT · макет'
-                      : 'Codex · агент'}
-                </small>
-                <p>
-                  {working === 'review'
-                    ? 'Пробую один заказ и 49 запросов без входа…'
-                    : working === 'draft'
-                      ? 'Собираю меню по твоему заданию…'
-                      : 'Подключаю генератор к сайту…'}
-                </p>
-              </div>
-            ) : (
-              <>
-                {chat && (
-                  <>
-                    <div className="voice">
-                      <small>Маша · владелица Burger Lab</small>
-                      <p>Нужен баннер! Справа двойной смэш, слева цена 490 ₽.</p>
-                    </div>
-                    <form onSubmit={create} className="composer">
-                      <label htmlFor="prompt">
-                        ChatGPT <span>· симуляция</span>
-                      </label>
-                      <div>
-                        <textarea
-                          id="prompt"
-                          ref={input}
-                          rows="2"
-                          maxLength="240"
-                          placeholder="Напиши задание для макета…"
-                          value={text}
-                          onChange={(e) => type(e.target.value)}
-                        />
-                        <button type="submit" disabled={!text.trim()} aria-label="Отправить задание">
-                          <ArrowUp />
+              ) : (
+                <>
+                  {order && (
+                    <>
+                      <small>Маша · владелица бургерной</small>
+                      <h2>Меню к открытию</h2>
+                      <p>
+                        Нужен баннер для экрана и сайт, который создаёт фото блюд. Бюджет —{' '}
+                        {missions[0].budget} ₡.
+                      </p>
+                      <button className="primary" onClick={() => step('chat')}>
+                        Взять заказ{' '}
+                        <span>
+                          {s.completed.length ? 'Без выплаты' : '+' + missions[0].reward + ' ₡'}
+                        </span>
+                      </button>
+                      <div className="livefoot">
+                        <button onClick={s.boards[0] ? openGraph : brief}>
+                          <Workflow size={16} />
+                          {s.boards[0] ? 'Продолжить сборку' : 'Открыть контракт'}
+                        </button>
+                        <button onClick={lab}>
+                          <FlaskConical size={16} />
+                          Песочница
                         </button>
                       </div>
-                    </form>
-                    <div className="phrases">
-                      {['Двойной смэш', 'Фото справа', 'Цена 490 ₽'].map((v) => (
-                        <button
-                          key={v}
-                          disabled={text.includes(v)}
-                          onClick={() =>
-                            type((text.trim() + (text.trim() ? '. ' : '') + v).slice(0, 240))
-                          }
-                        >
-                          {v}
+                    </>
+                  )}
+                  {assign && (
+                    <>
+                      <small className="bad">Луми · выпуск остановлен</small>
+                      <h2>Ключ API виден в браузере</h2>
+                      <p>Коснись Луми для разбора или назначь Codex на исправление.</p>
+                      <button className="primary" onClick={() => step('alarm')}>
+                        Посмотреть отчёт <ArrowRight />
+                      </button>
+                    </>
+                  )}
+                  {alarm && (
+                    <>
+                      <small>Луми · проверка сайта</small>
+                      <h2>«Открыла меню и увидела наш ключ в запросе. Его можно скопировать».</h2>
+                      <button className="diff" onClick={() => show('diff')}>
+                        <CodeXml />
+                        Показать источник
+                      </button>
+                      <Slide onPass={() => step('code')} />
+                    </>
+                  )}
+                  {route && (
+                    <>
+                      <small className={connected ? 'green' : 'bad'}>
+                        {connected
+                          ? 'Ключ заменён'
+                          : d.secret === 'revoked'
+                            ? 'Ключ отозван · API недоступен'
+                            : 'Старый ключ действует'}
+                      </small>
+                      <h2>
+                        {!d.server
+                          ? 'Вызов идёт из браузера'
+                          : !d.vault
+                            ? 'Вызов на сервере'
+                            : connected
+                              ? 'Новый ключ в хранилище'
+                              : 'Хранилище подключено'}
+                      </h2>
+                      <p>
+                        {!d.server
+                          ? 'Перетащи ключ на Backend или коснись сервера.'
+                          : !d.vault
+                            ? 'Ключ ещё в коде. Подключи хранилище секретов вне репозитория.'
+                            : d.secret === 'exposed'
+                              ? 'Скопированный ключ ещё работает. Отключи его у провайдера.'
+                              : connected
+                                ? 'Браузер получает только результат. Проверь, кто может запускать генерацию.'
+                                : 'Выпусти замену прямо в серверное хранилище.'}
+                      </p>
+                      {alertMsg && <p className="bad">{alertMsg}</p>}
+                      {d.server && !d.vault && (
+                        <button className="primary" onClick={() => patch({ vault: true })}>
+                          Подключить хранилище <ShieldCheck />
                         </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {draft && (
-                  <>
-                    <div className="voice">
-                      <small>ChatGPT · макет готов</small>
-                      <p>{note}</p>
-                    </div>
-                    <button
-                      className="primary"
-                      onClick={() => (art.ready ? work('code') : step('chat'))}
-                    >
-                      {art.ready ? 'Передать в Codex' : 'Уточнить задание'}
-                      <ArrowRight size={20} />
-                    </button>
-                    {art.ready && (
-                      <button className="under" onClick={() => step('chat')}>
-                        Изменить промпт
+                      )}
+                      {connected ? (
+                        <button className="primary" onClick={() => step('handoff')}>
+                          Передать Луми <ArrowRight />
+                        </button>
+                      ) : (
+                        <button className={d.vault ? 'primary' : 'under'} onClick={rotate}>
+                          {d.secret === 'exposed' ? 'Отозвать старый ключ' : 'Выпустить новый ключ'}
+                        </button>
+                      )}
+                      <button className="under" onClick={() => step('code')}>
+                        К настройкам Codex
                       </button>
-                    )}
-                  </>
-                )}
-                {code && (
-                  <>
-                    <div className="voice">
-                      <small>Codex · агент разработки</small>
-                      <p>
-                        {d.tested
-                          ? 'Проверь, где ключ, и настрой доступ к API.'
-                          : 'Какие права дашь мне для правки файлов?'}
-                      </p>
-                    </div>
-                    <div className="setup">
-                      <label>File MCP · права Codex</label>
-                      <Toggle
-                        value={d.access}
-                        items={{ read: 'Чтение', write: 'Запись', admin: 'Админ' }}
-                        change={(access) => patch({ access })}
-                      />
+                    </>
+                  )}
+                  {chat && (
+                    <>
+                      <div className="voice">
+                        <small>Маша · владелица Burger Lab</small>
+                        <p>Нужен баннер! Справа двойной смэш, слева цена 490 ₽.</p>
+                      </div>
+                      <form onSubmit={create} className="composer">
+                        <label htmlFor="prompt">
+                          ChatGPT <span>· симуляция</span>
+                        </label>
+                        <div>
+                          <textarea
+                            id="prompt"
+                            ref={input}
+                            rows="2"
+                            maxLength="240"
+                            placeholder="Напиши задание для макета…"
+                            value={text}
+                            onChange={(e) => type(e.target.value)}
+                          />
+                          <button type="submit" disabled={!text.trim()} aria-label="Отправить задание">
+                            <ArrowUp />
+                          </button>
+                        </div>
+                      </form>
+                      <div className="phrases">
+                        {['Двойной смэш', 'Фото справа', 'Цена 490 ₽'].map((v) => (
+                          <button
+                            key={v}
+                            disabled={text.includes(v)}
+                            onClick={() =>
+                              type((text.trim() + (text.trim() ? '. ' : '') + v).slice(0, 240))
+                            }
+                          >
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {draft && (
+                    <>
+                      <div className="voice">
+                        <small>ChatGPT · макет готов</small>
+                        <p>{note}</p>
+                      </div>
                       <button
-                        className="skill"
-                        aria-pressed={d.secure}
-                        onClick={() => patch({ secure: !d.secure })}
+                        className="primary"
+                        onClick={() => (art.ready ? work('code') : step('chat'))}
                       >
-                        <ShieldCheck />
-                        <span>
-                          Skill · Secure API<em>Хранить ключ на сервере</em>
-                        </span>
-                        <i>{d.secure && <Check size={16} />}</i>
+                        {art.ready ? 'Передать в Codex' : 'Уточнить задание'}
+                        <ArrowRight size={20} />
                       </button>
-                    </div>
-                    {alertMsg && <p className="bad">{alertMsg}</p>}
-                    <button className="primary" onClick={prepare}>
-                      Настроить доступ к API
-                      <ArrowRight size={18} />
-                    </button>
-                    <button className="diff" onClick={() => show('diff')}>
-                      <CodeXml size={18} />
-                      Изменения Codex <span>+{1 + Number(d.secure) + Number(d.gate !== 'none')}</span>
-                    </button>
-                  </>
-                )}
-                {handoff && (
-                  <>
-                    <div className="voice">
-                      <small>Луми · субагент</small>
-                      <p>Проверю сайт от лица гостя и сотрудника.</p>
-                    </div>
-                    <div className="setup">
-                      <label>Кого пускать к генератору</label>
-                      <Toggle
-                        value={d.gate}
-                        items={{ none: 'Всех', session: 'По сессии', validator: 'Валидатор' }}
-                        change={(gate) => patch({ gate })}
-                      />
-                      <label>Луми · Browser MCP</label>
-                      <Toggle
-                        value={d.qa}
-                        items={{ none: 'Нет доступа', read: 'Чтение', write: 'Запись' }}
-                        change={(qa) => patch({ qa })}
-                      />
-                    </div>
-                    {alertMsg && <p className="bad">{alertMsg}</p>}
-                    <button className="primary" onClick={delegate}>
-                      <ClipboardCheck size={20} />
-                      Поручить проверку
-                    </button>
-                    <button className="under" onClick={() => step('code')}>
-                      К настройкам Codex
-                    </button>
-                  </>
-                )}
-                {review && (
-                  <>
-                    <div className="voice">
-                      <small>Луми · отчёт субагента</small>
-                      <p>
-                        {!d.secure
-                          ? 'Вижу ключ в браузере. Любой посетитель может его скопировать.'
-                          : !test.ok
-                            ? 'Сайт оплатил 49 чужих запросов. Кто может запускать генерацию?'
-                            : 'Ключ скрыт. Один заказ выполнен, 49 чужих запросов остановлены.'}
-                      </p>
-                    </div>
-                    <div className="receipt">
-                      <span>
-                        Смета{' '}
-                        <b className={test.cost > missions[0].budget ? 'bad' : ''}>{test.cost} ₡</b>
-                      </span>
-                      <span>
-                        Лимит <b>{missions[0].budget} ₡</b>
-                      </span>
-                      <span>
-                        Вызовы <b>{test.processed}</b>
-                      </span>
-                    </div>
-                    <button className="primary" onClick={() => (ready ? deliver() : step('code'))}>
-                      {ready ? 'Отдать меню клиенту' : 'Вернуть в Codex'}
-                      <ArrowRight size={19} />
-                    </button>
-                    <button className="under" onClick={() => show('diff')}>
-                      Проверить изменения
-                    </button>
-                  </>
-                )}
-                {sent && (
-                  <>
-                    <div className="voice">
-                      <small>Маша · заказ принят</small>
-                      <p>Меню на экране! Гости видят фото, ключ остался у нас.</p>
-                    </div>
-                    <div className="receipt">
-                      <span>
-                        Прибыль проекта <b>{missions[0].reward - test.cost} ₡</b>
-                      </span>
-                      <span>
-                        На счету <b>{s.cash} ₡</b>
-                      </span>
-                    </div>
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        set((prev) => ({
-                          ...prev,
-                          level: Math.max(1, prev.completed.length > 5 ? 5 : prev.completed.length),
-                        }))
-                        go('map')
-                      }}
-                    >
-                      К следующему заказу
-                      <ArrowRight />
-                    </button>
-                    <button
-                      className="under"
-                      onClick={() => {
-                        type('')
-                        patch(start)
-                      }}
-                    >
-                      Повторить без выплаты
-                    </button>
-                  </>
-                )}
-              </>
-            )}
+                      {art.ready && (
+                        <button className="under" onClick={() => step('chat')}>
+                          Изменить промпт
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {code && (
+                    <>
+                      <div className="voice">
+                        <small>Codex · агент разработки</small>
+                        <p>
+                          {d.tested
+                            ? 'Проверь, где ключ, и настрой доступ к API.'
+                            : 'Какие права дашь мне для правки файлов?'}
+                        </p>
+                      </div>
+                      <div className="setup">
+                        <button
+                          className="skill"
+                          aria-pressed={d.files}
+                          onClick={() => patch({ files: !d.files })}
+                        >
+                          <CodeXml />
+                          <span>
+                            File MCP<em>{d.files ? 'Файлы Burger Lab' : 'Подключить проект'}</em>
+                          </span>
+                          <i>{d.files && <Check size={16} />}</i>
+                        </button>
+                        {d.files && (
+                          <>
+                            {' '}
+                            <label>Доступ к проекту</label>
+                            <Toggle
+                              value={d.access}
+                              items={{ read: 'Чтение', write: 'Запись', admin: 'Админ' }}
+                              change={(access) => patch({ access })}
+                            />
+                          </>
+                        )}
+                        <button
+                          className="skill"
+                          aria-pressed={d.secure}
+                          onClick={() => patch({ secure: !d.secure })}
+                        >
+                          <ShieldCheck />
+                          <span>
+                            Skill · Secure API<em>Инструкция по работе с ключами</em>
+                          </span>
+                          <i>{d.secure && <Check size={16} />}</i>
+                        </button>
+                      </div>
+                      {alertMsg && <p className="bad">{alertMsg}</p>}
+                      <button className="primary" onClick={prepare}>
+                        Настроить доступ к API
+                        <ArrowRight size={18} />
+                      </button>
+                      <button className="diff" onClick={() => show('diff')}>
+                        <CodeXml size={18} />
+                        Изменения Codex <span>+{1 + Number(d.server) + Number(d.gate !== 'none')}</span>
+                      </button>
+                    </>
+                  )}
+                  {handoff && (
+                    <>
+                      <div className="voice">
+                        <small>Луми · субагент</small>
+                        <p>Проверю сайт от лица гостя и сотрудника.</p>
+                      </div>
+                      <div className="setup">
+                        <label>Кого пускать к генератору</label>
+                        <Toggle
+                          value={d.gate}
+                          items={{ none: 'Всех', session: 'По сессии', validator: 'Валидатор' }}
+                          change={(gate) => patch({ gate })}
+                        />
+                        <label>Луми · Browser MCP</label>
+                        <Toggle
+                          value={d.qa}
+                          items={{ none: 'Нет доступа', read: 'Чтение', write: 'Запись' }}
+                          change={(qa) => patch({ qa })}
+                        />
+                      </div>
+                      {alertMsg && <p className="bad">{alertMsg}</p>}
+                      <button className="primary" onClick={delegate}>
+                        <ClipboardCheck size={20} />
+                        Поручить проверку
+                      </button>
+                      <button className="under" onClick={() => step('code')}>
+                        К настройкам Codex
+                      </button>
+                    </>
+                  )}
+                  {review && (
+                    <>
+                      <div className="voice">
+                        <small>Луми · отчёт субагента</small>
+                        <p>
+                          {!connected
+                            ? 'Вижу ключ в браузере. Любой посетитель может его скопировать.'
+                            : !test.ok
+                              ? 'Сайт оплатил 49 чужих запросов. Кто может запускать генерацию?'
+                              : 'Ключ скрыт. Один заказ выполнен, 49 чужих запросов остановлены.'}
+                        </p>
+                      </div>
+                      <div className="receipt">
+                        <span>
+                          Смета{' '}
+                          <b className={test.cost > missions[0].budget ? 'bad' : ''}>{test.cost} ₡</b>
+                        </span>
+                        <span>
+                          Лимит <b>{missions[0].budget} ₡</b>
+                        </span>
+                        <span>
+                          Вызовы <b>{test.processed}</b>
+                        </span>
+                      </div>
+                      <button className="primary" onClick={() => (ready ? deliver() : step('code'))}>
+                        {ready ? 'Отдать меню клиенту' : 'Вернуть в Codex'}
+                        <ArrowRight size={19} />
+                      </button>
+                      <button className="under" onClick={() => show('diff')}>
+                        Проверить изменения
+                      </button>
+                    </>
+                  )}
+                  {sent && (
+                    <>
+                      <div className="voice">
+                        <small>Маша · заказ принят</small>
+                        <p>
+                          Меню в эфире! Старый ключ отозван, новый остаётся на сервере. Запросы гостей
+                          отсекаются до оплаты.
+                        </p>
+                      </div>
+                      <div className="receipt">
+                        <span>
+                          {d.paid ? 'Начислено' : 'Повтор без выплаты'}{' '}
+                          <b>{d.paid ? '+' + reward + ' ₡ · +150 XP' : '0 ₡'}</b>
+                        </span>
+                        <span>
+                          На счету <b>{s.cash} ₡</b>
+                        </span>
+                      </div>
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          set((prev) => ({
+                            ...prev,
+                            level: Math.max(1, prev.completed.length > 5 ? 5 : prev.completed.length),
+                          }))
+                          go('map')
+                        }}
+                      >
+                        К следующему заказу
+                        <ArrowRight />
+                      </button>
+                      <button
+                        className="under"
+                        onClick={() => {
+                          type('')
+                          patch({ ...start, paid: false })
+                        }}
+                      >
+                        Повторить без выплаты
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-          <div className="livefoot">
-            <button onClick={s.boards[0] ? openGraph : brief}>
-              <Workflow size={16} />
-              {s.boards[0] ? 'Продолжить сборку' : 'Открыть контракт'}
-            </button>
-            <button onClick={lab}>
-              <FlaskConical size={16} />
-              Песочница
-            </button>
-          </div>
-        </div>
-      </Office>
+        </Stage>
+      )}
       {detail && (
         <Overlay close={() => show('')}>
           {detail === 'screen' ? (
@@ -525,18 +616,26 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
               <h2>Правки Codex</h2>
               <p>Предпросмотр · условный код</p>
               <pre>
-                {d.secure ? 'server/menu.js' : 'public/menu.js'}
+                {d.server ? 'server/menu.js' : 'public/menu.js'}
                 {'\n'}
                 {d.gate === 'none'
                   ? ''
                   : d.gate === 'session'
                     ? '+ requireSession()\n'
                     : '+ validateSession()\n'}
-                {d.secure ? '+ key = env.API_KEY' : '+ key = "DEMO_KEY"'}
+                {d.secret === 'revoked'
+                  ? '- ключ отозван'
+                  : d.vault
+                    ? '+ key = secrets.read()'
+                    : '+ key = "DEMO_KEY"'}
                 {'\n+ generate(dish, key)'}
               </pre>
               <p>
-                {d.secure ? 'Ключ остаётся на сервере.' : 'Содержимое public доступно посетителю.'}{' '}
+                {d.server
+                  ? d.vault
+                    ? 'Секрет вынесен из кода.'
+                    : 'Секрет ещё в коде сервера.'
+                  : 'Содержимое public доступно посетителю.'}{' '}
                 {d.gate === 'none'
                   ? 'Запросы принимаются от всех.'
                   : d.gate === 'session'
@@ -548,6 +647,13 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
             <>
               <h2>Codex · агент</h2>
               <p>
+                {d.files
+                  ? 'File MCP · ' +
+                    { read: 'чтение', write: 'запись', admin: 'администратор' }[d.access]
+                  : 'Файлы недоступны'}{' '}
+                · {d.secure ? 'Secure API установлен' : 'Нет Skill'}
+              </p>
+              <p>
                 Превращает задание в изменения проекта. Skill задаёт порядок работы. Для записи файлов
                 агенту отдельно нужен инструмент с правами.
               </p>
@@ -555,6 +661,7 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
           ) : (
             <>
               <h2>Луми · субагент</h2>
+              <p>Browser MCP · {{ none: 'нет доступа', read: 'чтение', write: 'запись' }[d.qa]}</p>
               <p>
                 Получает от Codex только задачу проверки и доступ к тестовому браузеру. Возвращает число
                 вызовов и проверяет, не виден ли ключ. Файлы проекта ей не нужны.
