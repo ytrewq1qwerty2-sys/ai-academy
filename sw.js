@@ -1,4 +1,4 @@
-const CACHE="academy-studio-30762d418661ed", URLS=["./","index.html","manifest.json","icon.svg","touch.png","assets/BufferGeometryUtils-CQ26NC1b.js","assets/Canvas-COFzQKzR.js","assets/Canvas-Cbf9p7jY.css","assets/Empire-BhDm_4Jk.css","assets/Empire-CZ0gk5e4.js","assets/crew-FSVVwQWE.js","assets/index-D1esIAFM.css","assets/index-Dpb3y1Jf.js","assets/menu-9-GIFCUp.webp","assets/stage-CmObmZQI.js","assets/studio-8eLf40DR.webp","assets/world-BUv6k_sS.js","assets/zap-SQZJ-G93.js"];
+const CACHE="academy-studio-fb272bcae60326", URLS=["./","index.html","manifest.json","icon.svg","touch.png","assets/BufferGeometryUtils-CuneP6O5.js","assets/Canvas-BSsO4ZLb.js","assets/Canvas-Cbf9p7jY.css","assets/Empire-BNMWnkCC.css","assets/Empire-C8N7KqUZ.js","assets/crew-Dhil_qr4.js","assets/index-BC6WsIDE.js","assets/index-D1esIAFM.css","assets/menu-9-GIFCUp.webp","assets/stage-BtRsOmW3.js","assets/studio-8eLf40DR.webp","assets/world-CSIWoam-.js","assets/zap-S9erDPUZ.js"];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE)
  await cache.addAll(URLS.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})))
