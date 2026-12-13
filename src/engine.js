@@ -407,7 +407,7 @@ const missing = [
 ]
 const limit = (n) => Math.max(0, Math.min(100, n))
 
-export function simulate(graph, index, incident = false) {
+export function simulate(graph, index, incident = false, boost = false) {
   const mission = missions[index],
     job = jobs[index]
   const errors = [],
@@ -435,7 +435,7 @@ export function simulate(graph, index, incident = false) {
       steps,
       cost,
       tokens,
-      load,
+      load: boost ? Math.ceil(load * 0.75) : load,
       time,
       quality: 0,
       security: 0,
@@ -719,7 +719,7 @@ export function simulate(graph, index, incident = false) {
     steps.push({
       id,
       tokens,
-      load,
+      load: boost ? Math.ceil(load * 0.75) : load,
       time,
       cost: cost + media + Math.ceil(tokens / 100),
       message: entry.name + ' · ' + (errors.find((e) => e.id === id)?.message ?? message),
@@ -734,6 +734,7 @@ export function simulate(graph, index, incident = false) {
       last,
       'Смета ' + cost + ' превышает лимит ' + mission.budget + '. Проверь стоимость узлов и операций.',
     )
+  if (boost) load = Math.ceil(load * 0.75)
   if (load > 100) fail(last, 'Вычислительная нагрузка выше 100 %. Сократи лишние операции.')
   scale = limit(scale - Math.max(0, load - 50))
   load = limit(load)

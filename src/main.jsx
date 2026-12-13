@@ -29,6 +29,8 @@ import {
 import { catalog, missions, simulate, price, canLink } from './engine.js'
 import { KEY, block, edge, empty, load, validate, fresh, settle } from './save.js'
 const Canvas = React.lazy(() => import('./Canvas.jsx'))
+import Office from './Office.jsx'
+import { start } from './studio.js'
 import Live from './Live.jsx'
 import Landscape from './Landscape.jsx'
 import './ui.css'
@@ -369,9 +371,9 @@ function App() {
       s.theme === 'dark' ? '#0e1014' : '#f4f6f7'
   }, [s.theme])
   function launch() {
-    const base = simulate(graph, lab ? -1 : i, incident)
+    const base = simulate(graph, lab ? -1 : i, incident, s.boost)
     const stress = !lab && (incident || base.ok)
-    const result = stress && !incident ? simulate(graph, i, true) : base
+    const result = stress && !incident ? simulate(graph, i, true, s.boost) : base
     patch({
       attempts: { ...s.attempts, [k]: (s.attempts[k] || 0) + 1 },
       incidents: { ...s.incidents, [k]: lab ? incident : stress },
@@ -435,7 +437,7 @@ function App() {
     setRun(null)
   }
   return (
-    <main className={editor ? 'editor' : ''}>
+    <main className={editor ? 'editor' : page === 'home' ? 'cityhome' : ''}>
       {warning && (
         <p role="alert" className="bad">
           {warning}
@@ -469,17 +471,28 @@ function App() {
       )}
       {page === 'home' && i !== 0 && (
         <>
-          <div className="hero">
-            <Landscape />
-            <div className="info">
-              <small>Сезон 01 / Истоки</small>
-              <h1>Моя студия</h1>
-            </div>
-            <div className="balance">
-              <small>Капитал</small>
-              <b>{money(s.cash)}</b>
-            </div>
-          </div>
+          <Office
+            other
+            s={s}
+            set={set}
+            d={s.live || start}
+            brief={() => show('brief')}
+            openGraph={current}
+            lab={() => patch({ level: 0 })}
+            fallback={
+              <div className="hero">
+                <Landscape />
+                <div className="info">
+                  <small>Сезон 01 / Истоки</small>
+                  <h1>Моя студия</h1>
+                </div>
+                <div className="balance">
+                  <small>Капитал</small>
+                  <b>{money(s.cash)}</b>
+                </div>
+              </div>
+            }
+          />
           <button className="row backroom" onClick={() => patch({ level: 0 })}>
             Живая студия · Burger Lab <ChevronRight size={17} />
           </button>
@@ -640,7 +653,7 @@ function App() {
             </button>
           ))}
           <p>
-            Studio 0.4 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
+            Studio 0.5 · Локальная симуляция · ₡ — игровые кредиты. <a href="./NOTICE.txt">Лицензии</a>
           </p>
         </>
       )}

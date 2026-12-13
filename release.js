@@ -12,7 +12,7 @@ mkdirSync('assets', { recursive: true })
 const files = readdirSync('dist/assets')
 for (const f of files) copyFileSync('dist/assets/' + f, 'assets/' + f)
 for (const f of readdirSync('assets'))
-  if (/^(?:index|Canvas|menu|studio)-[\w-]+\.(js|css|webp)$/.test(f) && !files.includes(f))
+  if (/^(?:index|Canvas|menu|studio|world)-[\w-]+\.(js|css|webp)$/.test(f) && !files.includes(f))
     unlinkSync('assets/' + f)
 copyFileSync('dist/index.html', 'index.html')
 const urls = [

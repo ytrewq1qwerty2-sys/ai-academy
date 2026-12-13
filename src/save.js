@@ -85,6 +85,8 @@ function validGraph(g) {
   return graph
 }
 export function validate(s) {
+  for (const key of ['boost', 'scout', 'photoPaid'])
+    check(s[key] === undefined || typeof s[key] === 'boolean')
   if (s.live !== undefined) s.live = readScene(s.live)
   const num = (n) => Number.isSafeInteger(n) && n >= 0 && n < 1e12
   const level = (n) => num(n) && n < missions.length

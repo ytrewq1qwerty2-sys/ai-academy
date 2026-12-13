@@ -31,3 +31,41 @@ test('an agent needs a procedure, a scoped tool and an independent reviewer', ()
   }
   assert.throws(() => validate({ ...fresh(), live: { ...d, prompt: {} } }))
 })
+test('a second server spreads load but does not bypass permission checks', () => {
+  const d = {
+    ...start,
+    phase: 'review',
+    prompt: 'Смэш справа 490',
+    secure: true,
+    gate: 'session',
+    access: 'write',
+    qa: 'read',
+    tested: true,
+  }
+  const before = inspect(d).test
+  const after = inspect(d, true).test
+  assert.equal(after.load, Math.ceil(before.load * 0.75))
+  assert.equal(after.cost, before.cost)
+  assert(!inspect({ ...d, gate: 'none' }, true).ready)
+  assert.throws(() => validate({ ...fresh(), boost: 'false' }))
+})
+import { assess, photoReward } from '../src/photo.js'
+test('photography rewards a framed live ad only once', () => {
+  const points = [
+    [0.14, 0.32],
+    [0.86, 0.32],
+    [0.86, 0.68],
+    [0.14, 0.68],
+  ].map(([x, y]) => ({ x, y, z: 0.99 }))
+  const best = assess(points)
+  assert.equal(best.score, 100)
+  assert(!assess(points.map((v) => ({ ...v, x: v.x + 0.2 }))).good)
+  const state = fresh()
+  assert.equal(photoReward(state, best), state)
+  const paid = photoReward(
+    { ...state, completed: [{ level: 0, stars: 3 }], live: { phase: 'sent' } },
+    best,
+  )
+  assert.equal(paid.cash, 2120)
+  assert.equal(photoReward(paid, best), paid)
+})

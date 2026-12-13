@@ -20,6 +20,7 @@ import { design, inspect, start } from './studio.js'
 import { settle } from './save.js'
 import { missions } from './engine.js'
 import './live.css'
+import Office from './Office.jsx'
 
 function Screen({ d, working, large = false }) {
   const { price, burger, right, title } = design(d.prompt)
@@ -137,7 +138,7 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
   const [text, type] = useState(d.prompt)
   const input = useRef()
   const art = design(d.prompt)
-  const { graph, test, ready } = inspect(d)
+  const { graph, test, ready } = inspect(d, s.boost)
   const sent = d.phase === 'sent'
   const patch = (diff) => {
     say('')
@@ -214,273 +215,297 @@ export default function Live({ s, set, go, brief, openGraph, lab }) {
         : 'Фото справа, цена читается. Подключим генератор к сайту?'
   return (
     <section className={'live live-' + d.phase}>
-      <div className="liveheading">
-        <button onClick={brief}>
-          Burger Lab <ChevronRight size={17} />
-        </button>
-        <span>{s.cash.toLocaleString('ru-RU')} ₡</span>
-      </div>
-      <div className="room">
-        <button
-          className="billboard"
-          aria-label="Увеличить экран"
-          onClick={() => show(code || handoff ? 'diff' : 'screen')}
-        >
-          <Screen d={d} working={working} />
-        </button>
-        {['codex', 'qa'].map((name) => (
-          <button
-            key={name}
-            className={'robot ' + name + (robot === name && !chat && !sent ? ' speaking' : '')}
-            onClick={() => show(name)}
-          >
-            <span>{name === 'codex' ? 'Codex' : 'Луми · QA'}</span>
-          </button>
-        ))}
-        {working === 'review' && (
-          <div className="relay">
-            <ClipboardCheck size={18} />
-          </div>
-        )}
-      </div>
-      <div className="chapters">
-        {['Промпт', 'Разработка', 'Проверка', 'Сдача'].map((label, j) => {
-          const current = sent ? 3 : review || handoff ? 2 : code ? 1 : 0
-          return (
-            <span className={j <= current ? 'lit' : ''} key={label}>
-              {label}
-            </span>
-          )
-        })}
-      </div>
-      <div className="interaction" aria-live="polite">
-        {working ? (
-          <div className="voice">
-            <small>
-              {working === 'review'
-                ? 'Луми · субагент'
-                : working === 'draft'
-                  ? 'ChatGPT · макет'
-                  : 'Codex · агент'}
-            </small>
-            <p>
-              {working === 'review'
-                ? 'Пробую один заказ и 49 запросов без входа…'
-                : working === 'draft'
-                  ? 'Собираю меню по твоему заданию…'
-                  : 'Подключаю генератор к сайту…'}
-            </p>
-          </div>
-        ) : (
+      <Office
+        s={s}
+        set={set}
+        d={d}
+        working={working}
+        passed={test.ok}
+        show={show}
+        brief={brief}
+        lab={lab}
+        openGraph={openGraph}
+        fallback={
           <>
-            {chat && (
-              <>
-                <div className="voice">
-                  <small>Маша · владелица Burger Lab</small>
-                  <p>Нужен баннер! Справа двойной смэш, слева цена 490 ₽.</p>
-                </div>
-                <form onSubmit={create} className="composer">
-                  <label htmlFor="prompt">
-                    ChatGPT <span>· симуляция</span>
-                  </label>
-                  <div>
-                    <textarea
-                      id="prompt"
-                      ref={input}
-                      rows="2"
-                      maxLength="240"
-                      placeholder="Напиши задание для макета…"
-                      value={text}
-                      onChange={(e) => type(e.target.value)}
-                    />
-                    <button type="submit" disabled={!text.trim()} aria-label="Отправить задание">
-                      <ArrowUp />
-                    </button>
-                  </div>
-                </form>
-                <div className="phrases">
-                  {['Двойной смэш', 'Фото справа', 'Цена 490 ₽'].map((v) => (
-                    <button
-                      key={v}
-                      disabled={text.includes(v)}
-                      onClick={() => type((text.trim() + (text.trim() ? '. ' : '') + v).slice(0, 240))}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {draft && (
-              <>
-                <div className="voice">
-                  <small>ChatGPT · макет готов</small>
-                  <p>{note}</p>
-                </div>
-                <button className="primary" onClick={() => (art.ready ? work('code') : step('chat'))}>
-                  {art.ready ? 'Передать в Codex' : 'Уточнить задание'}
-                  <ArrowRight size={20} />
+            <div className="liveheading">
+              <button onClick={brief}>
+                Burger Lab <ChevronRight size={17} />
+              </button>
+              <span>{s.cash.toLocaleString('ru-RU')} ₡</span>
+            </div>
+            <div className="room">
+              <button
+                className="billboard"
+                aria-label="Увеличить экран"
+                onClick={() => show(code || handoff ? 'diff' : 'screen')}
+              >
+                <Screen d={d} working={working} />
+              </button>
+              {['codex', 'qa'].map((name) => (
+                <button
+                  key={name}
+                  className={'robot ' + name + (robot === name && !chat && !sent ? ' speaking' : '')}
+                  onClick={() => show(name)}
+                >
+                  <span>{name === 'codex' ? 'Codex' : 'Луми · QA'}</span>
                 </button>
-                {art.ready && (
-                  <button className="under" onClick={() => step('chat')}>
-                    Изменить промпт
-                  </button>
+              ))}
+              {working === 'review' && (
+                <div className="relay">
+                  <ClipboardCheck size={18} />
+                </div>
+              )}
+            </div>
+          </>
+        }
+      >
+        <div className="worktray" key={working || d.phase}>
+          <div className="chapters">
+            {['Промпт', 'Разработка', 'Проверка', 'Сдача'].map((label, j) => {
+              const current = sent ? 3 : review || handoff ? 2 : code ? 1 : 0
+              return (
+                <span className={j <= current ? 'lit' : ''} key={label}>
+                  {label}
+                </span>
+              )
+            })}
+          </div>
+          <div className="interaction" aria-live="polite">
+            {working ? (
+              <div className="voice">
+                <small>
+                  {working === 'review'
+                    ? 'Луми · субагент'
+                    : working === 'draft'
+                      ? 'ChatGPT · макет'
+                      : 'Codex · агент'}
+                </small>
+                <p>
+                  {working === 'review'
+                    ? 'Пробую один заказ и 49 запросов без входа…'
+                    : working === 'draft'
+                      ? 'Собираю меню по твоему заданию…'
+                      : 'Подключаю генератор к сайту…'}
+                </p>
+              </div>
+            ) : (
+              <>
+                {chat && (
+                  <>
+                    <div className="voice">
+                      <small>Маша · владелица Burger Lab</small>
+                      <p>Нужен баннер! Справа двойной смэш, слева цена 490 ₽.</p>
+                    </div>
+                    <form onSubmit={create} className="composer">
+                      <label htmlFor="prompt">
+                        ChatGPT <span>· симуляция</span>
+                      </label>
+                      <div>
+                        <textarea
+                          id="prompt"
+                          ref={input}
+                          rows="2"
+                          maxLength="240"
+                          placeholder="Напиши задание для макета…"
+                          value={text}
+                          onChange={(e) => type(e.target.value)}
+                        />
+                        <button type="submit" disabled={!text.trim()} aria-label="Отправить задание">
+                          <ArrowUp />
+                        </button>
+                      </div>
+                    </form>
+                    <div className="phrases">
+                      {['Двойной смэш', 'Фото справа', 'Цена 490 ₽'].map((v) => (
+                        <button
+                          key={v}
+                          disabled={text.includes(v)}
+                          onClick={() =>
+                            type((text.trim() + (text.trim() ? '. ' : '') + v).slice(0, 240))
+                          }
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {draft && (
+                  <>
+                    <div className="voice">
+                      <small>ChatGPT · макет готов</small>
+                      <p>{note}</p>
+                    </div>
+                    <button
+                      className="primary"
+                      onClick={() => (art.ready ? work('code') : step('chat'))}
+                    >
+                      {art.ready ? 'Передать в Codex' : 'Уточнить задание'}
+                      <ArrowRight size={20} />
+                    </button>
+                    {art.ready && (
+                      <button className="under" onClick={() => step('chat')}>
+                        Изменить промпт
+                      </button>
+                    )}
+                  </>
+                )}
+                {code && (
+                  <>
+                    <div className="voice">
+                      <small>Codex · агент разработки</small>
+                      <p>
+                        {d.tested
+                          ? 'Проверь, где ключ, и настрой доступ к API.'
+                          : 'Какие права дашь мне для правки файлов?'}
+                      </p>
+                    </div>
+                    <div className="setup">
+                      <label>File MCP · права Codex</label>
+                      <Toggle
+                        value={d.access}
+                        items={{ read: 'Чтение', write: 'Запись', admin: 'Админ' }}
+                        change={(access) => patch({ access })}
+                      />
+                      <button
+                        className="skill"
+                        aria-pressed={d.secure}
+                        onClick={() => patch({ secure: !d.secure })}
+                      >
+                        <ShieldCheck />
+                        <span>
+                          Skill · Secure API<em>Хранить ключ на сервере</em>
+                        </span>
+                        <i>{d.secure && <Check size={16} />}</i>
+                      </button>
+                    </div>
+                    {alertMsg && <p className="bad">{alertMsg}</p>}
+                    <button className="primary" onClick={prepare}>
+                      Настроить доступ к API
+                      <ArrowRight size={18} />
+                    </button>
+                    <button className="diff" onClick={() => show('diff')}>
+                      <CodeXml size={18} />
+                      Изменения Codex <span>+{1 + Number(d.secure) + Number(d.gate !== 'none')}</span>
+                    </button>
+                  </>
+                )}
+                {handoff && (
+                  <>
+                    <div className="voice">
+                      <small>Луми · субагент</small>
+                      <p>Проверю сайт от лица гостя и сотрудника.</p>
+                    </div>
+                    <div className="setup">
+                      <label>Кого пускать к генератору</label>
+                      <Toggle
+                        value={d.gate}
+                        items={{ none: 'Всех', session: 'По сессии', validator: 'Валидатор' }}
+                        change={(gate) => patch({ gate })}
+                      />
+                      <label>Луми · Browser MCP</label>
+                      <Toggle
+                        value={d.qa}
+                        items={{ none: 'Нет доступа', read: 'Чтение', write: 'Запись' }}
+                        change={(qa) => patch({ qa })}
+                      />
+                    </div>
+                    {alertMsg && <p className="bad">{alertMsg}</p>}
+                    <button className="primary" onClick={delegate}>
+                      <ClipboardCheck size={20} />
+                      Поручить проверку
+                    </button>
+                    <button className="under" onClick={() => step('code')}>
+                      К настройкам Codex
+                    </button>
+                  </>
+                )}
+                {review && (
+                  <>
+                    <div className="voice">
+                      <small>Луми · отчёт субагента</small>
+                      <p>
+                        {!d.secure
+                          ? 'Вижу ключ в браузере. Любой посетитель может его скопировать.'
+                          : !test.ok
+                            ? 'Сайт оплатил 49 чужих запросов. Кто может запускать генерацию?'
+                            : 'Ключ скрыт. Один заказ выполнен, 49 чужих запросов остановлены.'}
+                      </p>
+                    </div>
+                    <div className="receipt">
+                      <span>
+                        Смета{' '}
+                        <b className={test.cost > missions[0].budget ? 'bad' : ''}>{test.cost} ₡</b>
+                      </span>
+                      <span>
+                        Лимит <b>{missions[0].budget} ₡</b>
+                      </span>
+                      <span>
+                        Вызовы <b>{test.processed}</b>
+                      </span>
+                    </div>
+                    <button className="primary" onClick={() => (ready ? deliver() : step('code'))}>
+                      {ready ? 'Отдать меню клиенту' : 'Вернуть в Codex'}
+                      <ArrowRight size={19} />
+                    </button>
+                    <button className="under" onClick={() => show('diff')}>
+                      Проверить изменения
+                    </button>
+                  </>
+                )}
+                {sent && (
+                  <>
+                    <div className="voice">
+                      <small>Маша · заказ принят</small>
+                      <p>Меню на экране! Гости видят фото, ключ остался у нас.</p>
+                    </div>
+                    <div className="receipt">
+                      <span>
+                        Прибыль проекта <b>{missions[0].reward - test.cost} ₡</b>
+                      </span>
+                      <span>
+                        На счету <b>{s.cash} ₡</b>
+                      </span>
+                    </div>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        set((prev) => ({
+                          ...prev,
+                          level: Math.max(1, prev.completed.length > 5 ? 5 : prev.completed.length),
+                        }))
+                        go('map')
+                      }}
+                    >
+                      К следующему заказу
+                      <ArrowRight />
+                    </button>
+                    <button
+                      className="under"
+                      onClick={() => {
+                        type('')
+                        patch(start)
+                      }}
+                    >
+                      Повторить без выплаты
+                    </button>
+                  </>
                 )}
               </>
             )}
-            {code && (
-              <>
-                <div className="voice">
-                  <small>Codex · агент разработки</small>
-                  <p>
-                    {d.tested
-                      ? 'Проверь, где ключ, и настрой доступ к API.'
-                      : 'Какие права дашь мне для правки файлов?'}
-                  </p>
-                </div>
-                <div className="setup">
-                  <label>File MCP · права Codex</label>
-                  <Toggle
-                    value={d.access}
-                    items={{ read: 'Чтение', write: 'Запись', admin: 'Админ' }}
-                    change={(access) => patch({ access })}
-                  />
-                  <button
-                    className="skill"
-                    aria-pressed={d.secure}
-                    onClick={() => patch({ secure: !d.secure })}
-                  >
-                    <ShieldCheck />
-                    <span>
-                      Skill · Secure API<em>Хранить ключ на сервере</em>
-                    </span>
-                    <i>{d.secure && <Check size={16} />}</i>
-                  </button>
-                </div>
-                {alertMsg && <p className="bad">{alertMsg}</p>}
-                <button className="primary" onClick={prepare}>
-                  Настроить доступ к API
-                  <ArrowRight size={18} />
-                </button>
-                <button className="diff" onClick={() => show('diff')}>
-                  <CodeXml size={18} />
-                  Изменения Codex <span>+{1 + Number(d.secure) + Number(d.gate !== 'none')}</span>
-                </button>
-              </>
-            )}
-            {handoff && (
-              <>
-                <div className="voice">
-                  <small>Луми · субагент</small>
-                  <p>Проверю сайт от лица гостя и сотрудника.</p>
-                </div>
-                <div className="setup">
-                  <label>Кого пускать к генератору</label>
-                  <Toggle
-                    value={d.gate}
-                    items={{ none: 'Всех', session: 'По сессии', validator: 'Валидатор' }}
-                    change={(gate) => patch({ gate })}
-                  />
-                  <label>Луми · Browser MCP</label>
-                  <Toggle
-                    value={d.qa}
-                    items={{ none: 'Нет доступа', read: 'Чтение', write: 'Запись' }}
-                    change={(qa) => patch({ qa })}
-                  />
-                </div>
-                {alertMsg && <p className="bad">{alertMsg}</p>}
-                <button className="primary" onClick={delegate}>
-                  <ClipboardCheck size={20} />
-                  Поручить проверку
-                </button>
-                <button className="under" onClick={() => step('code')}>
-                  К настройкам Codex
-                </button>
-              </>
-            )}
-            {review && (
-              <>
-                <div className="voice">
-                  <small>Луми · отчёт субагента</small>
-                  <p>
-                    {!d.secure
-                      ? 'Вижу ключ в браузере. Любой посетитель может его скопировать.'
-                      : !test.ok
-                        ? 'Сайт оплатил 49 чужих запросов. Кто может запускать генерацию?'
-                        : 'Ключ скрыт. Один заказ выполнен, 49 чужих запросов остановлены.'}
-                  </p>
-                </div>
-                <div className="receipt">
-                  <span>
-                    Смета <b className={test.cost > missions[0].budget ? 'bad' : ''}>{test.cost} ₡</b>
-                  </span>
-                  <span>
-                    Лимит <b>{missions[0].budget} ₡</b>
-                  </span>
-                  <span>
-                    Вызовы <b>{test.processed}</b>
-                  </span>
-                </div>
-                <button className="primary" onClick={() => (ready ? deliver() : step('code'))}>
-                  {ready ? 'Отдать меню клиенту' : 'Вернуть в Codex'}
-                  <ArrowRight size={19} />
-                </button>
-                <button className="under" onClick={() => show('diff')}>
-                  Проверить изменения
-                </button>
-              </>
-            )}
-            {sent && (
-              <>
-                <div className="voice">
-                  <small>Маша · заказ принят</small>
-                  <p>Меню на экране! Гости видят фото, ключ остался у нас.</p>
-                </div>
-                <div className="receipt">
-                  <span>
-                    Прибыль проекта <b>{missions[0].reward - test.cost} ₡</b>
-                  </span>
-                  <span>
-                    На счету <b>{s.cash} ₡</b>
-                  </span>
-                </div>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    set((prev) => ({
-                      ...prev,
-                      level: Math.max(1, prev.completed.length > 5 ? 5 : prev.completed.length),
-                    }))
-                    go('map')
-                  }}
-                >
-                  К следующему заказу
-                  <ArrowRight />
-                </button>
-                <button
-                  className="under"
-                  onClick={() => {
-                    type('')
-                    patch(start)
-                  }}
-                >
-                  Повторить без выплаты
-                </button>
-              </>
-            )}
-          </>
-        )}
-      </div>
-      <div className="livefoot">
-        <button onClick={s.boards[0] ? openGraph : brief}>
-          <Workflow size={16} />
-          {s.boards[0] ? 'Продолжить сборку' : 'Открыть контракт'}
-        </button>
-        <button onClick={lab}>
-          <FlaskConical size={16} />
-          Песочница
-        </button>
-      </div>
+          </div>
+          <div className="livefoot">
+            <button onClick={s.boards[0] ? openGraph : brief}>
+              <Workflow size={16} />
+              {s.boards[0] ? 'Продолжить сборку' : 'Открыть контракт'}
+            </button>
+            <button onClick={lab}>
+              <FlaskConical size={16} />
+              Песочница
+            </button>
+          </div>
+        </div>
+      </Office>
       {detail && (
         <Overlay close={() => show('')}>
           {detail === 'screen' ? (

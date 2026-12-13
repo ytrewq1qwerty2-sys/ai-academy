@@ -37,9 +37,9 @@ export function buildScene(d) {
   })
   return { nodes, edges: nodes.slice(1).map((n, i) => edge(nodes[i].id, n.id)) }
 }
-export function inspect(d) {
+export function inspect(d, boost = false) {
   const graph = buildScene(d)
-  const test = simulate(graph, 0, true)
+  const test = simulate(graph, 0, true, boost)
   const allowed = d.qa === 'read' && d.access === 'write'
   return { graph, test, allowed, ready: allowed && test.ok && design(d.prompt).ready }
 }
