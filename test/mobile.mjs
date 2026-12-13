@@ -1,0 +1,182 @@
+import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { readFile, mkdir } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import assert from 'node:assert/strict'
+const { chromium, devices } = createRequire(import.meta.url)('playwright')
+await mkdir('output/playwright', { recursive: true })
+let legacy = !process.env.SITE
+const server = createServer(async (req, res) => {
+  const f = req.url.replace(/^\/ai-academy\//, '') || 'index.html'
+  if (!/^(assets\/[\w.-]+|index.html|sw.js|manifest.json|icon.svg|touch.png)$/.test(f))
+    return res.writeHead(404).end()
+  const data =
+    legacy && ['index.html', 'sw.js', 'manifest.json', 'icon.svg'].includes(f)
+      ? execFileSync('git', ['show', 'f851c76:' + f])
+      : await readFile(f)
+  res.setHeader(
+    'content-type',
+    {
+      js: 'application/javascript',
+      css: 'text/css',
+      html: 'text/html',
+      svg: 'image/svg+xml',
+      png: 'image/png',
+      json: 'application/json',
+    }[f.split('.').pop()],
+  )
+  res.end(data)
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const browser = await chromium.launch({ executablePath: process.env.CHROME })
+const p = await browser.newPage({
+  ...devices['iPhone 13'],
+  defaultBrowserType: 'chromium',
+  deviceScaleFactor: 1,
+})
+const errors = []
+p.on('pageerror', (e) => {
+  errors.push(e.message)
+  console.log(e.message)
+})
+p.setDefaultTimeout(5000)
+const snap = async (name) => {
+  await p.waitForTimeout(330)
+  await p.screenshot({ path: 'output/playwright/' + name + '.png' })
+  assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
+}
+const tap = async (name) => p.getByText(name, { exact: true }).first().tap()
+const btn = (name) => p.getByRole('button', { name, exact: true }).tap()
+const url = process.env.SITE || 'http://127.0.0.1:' + server.address().port + '/ai-academy/'
+try {
+  if (legacy) {
+    const old = await browser.newPage({ ...devices['iPhone 13'], defaultBrowserType: 'chromium' })
+    old.setDefaultTimeout(9000)
+    await old.goto(url)
+    await old.getByText('Burger Lab').tap()
+    await old.getByText('CodeMaster').tap()
+    await old.getByText('Secure API').tap()
+    const before = await old.evaluate(async () => {
+      await navigator.serviceWorker.ready
+      return localStorage.getItem('academy-v2')
+    })
+    legacy = false
+    await old.reload()
+    await old.getByText('Продолжить сборку').waitFor()
+    await old.waitForFunction(async () =>
+      (await caches.keys()).some((k) => k.startsWith('academy-studio-') && k !== 'academy-studio-v2'),
+    )
+    await old.context().setOffline(true)
+    await old.reload()
+    await old.getByText('Продолжить сборку').tap()
+    await old.getByText('CodeMaster').waitFor()
+    const saved = await old.evaluate(() => [
+      localStorage.getItem('academy-v2'),
+      JSON.parse(localStorage.getItem('academy-v3')),
+    ])
+    assert.equal(saved[0], before)
+    assert.equal(saved[1].boards[0].nodes[2].data.skill, 'secure')
+    await old.close()
+    console.log('Studio 0.2 service worker + save upgrade OK')
+  }
+  await p.goto(url)
+  await snap('home')
+  await tap('Открыть контракт')
+  await snap('brief')
+  await tap('Собрать систему')
+  await btn('Добавить после Вход')
+  await tap('CodeMaster')
+  for (const v of ['Secure API', 'File MCP', 'Запись']) await tap(v)
+  await snap('agent')
+  await tap('Готово')
+  await btn('Добавить после CodeMaster')
+  await tap('Сервер')
+  await tap('Готово')
+  await btn('Добавить после Сервер')
+  await tap('Vision API')
+  await tap('Готово')
+  await snap('graph-open')
+  await p.locator('.react-flow__node').filter({ hasText: 'Vision API' }).locator('.source').tap()
+  await p.locator('.react-flow__node').filter({ hasText: 'Результат' }).tap()
+  await snap('graph')
+  await tap('Запустить')
+  await snap('running')
+  await p.getByText('Система остановлена').waitFor()
+  await snap('incident')
+  await tap('К схеме')
+  await p.locator('.react-flow__node').filter({ hasText: 'Сервер' }).tap()
+  await tap('Ключ + проверка сессии')
+  await tap('Готово')
+  await tap('Запустить')
+  await p.getByText('Контракт принят').waitFor()
+  await snap('win')
+  await tap('В кампанию')
+  await snap('campaign')
+  await tap('Профиль')
+  await tap('Включить светлую тему')
+  const download = p.waitForEvent('download')
+  await tap('Экспорт прогресса')
+  const file = await (await download).path()
+  const state = JSON.parse(await readFile(file))
+  assert.equal(state.xp, 150)
+  assert.equal(state.cash, 2952)
+  assert.equal(state.boards[0].edges.length, 4)
+  p.on('dialog', (d) => d.accept())
+  await p.locator('input').setInputFiles(file)
+  await p.getByText('Моя студия').waitFor()
+  await snap('light')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await p.context().setOffline(true)
+  await p.reload()
+  await tap('Кампания')
+  await tap('Burger Lab')
+  await tap('Собрать систему')
+  await p.locator('.react-flow__node').nth(4).waitFor()
+  assert.equal(await p.locator('.react-flow__node').count(), 5)
+  await tap('Запустить')
+  await p.getByText('Повтор без выплаты').waitFor()
+  await snap('offline')
+  await tap('В кампанию')
+  for (const [client, chain] of [
+    [
+      'Snow Park',
+      [
+        ['OpsPilot', 'Offline Queue', 'Logs MCP'],
+        ['Диск', 'Файлы + журнал отправки'],
+        ['Сервер', 'Один эффект на ID'],
+      ],
+    ],
+    [
+      'Pixel Factory',
+      [
+        ['ModelPilot', 'Model Routing', 'Logs MCP'],
+        ['Шлюз моделей', 'По сложности'],
+      ],
+    ],
+  ]) {
+    await tap(client)
+    await tap('Собрать систему')
+    let src = 'Вход'
+    for (const [name, ...choices] of chain) {
+      await btn('Добавить после ' + src)
+      await p.locator('dialog').getByText(name, { exact: true }).tap()
+      for (const label of choices) await p.locator('dialog').getByText(label, { exact: true }).tap()
+      await tap('Готово')
+      src = name
+    }
+    await p.locator('.react-flow__node').filter({ hasText: src }).locator('.source').tap()
+    await p.locator('.react-flow__node').filter({ hasText: 'Результат' }).tap()
+    await tap('Запустить')
+    await p.getByText('Контракт принят').waitFor()
+    await snap(client.split(' ')[0])
+    await tap('В кампанию')
+  }
+  await tap('Профиль')
+  await p.getByText('450 XP', { exact: true }).waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Mobile contract, incident, settlement, import, offline replay OK', url)
+} finally {
+  if (!p.isClosed()) await snap('last')
+  await browser.close()
+  server.close()
+}

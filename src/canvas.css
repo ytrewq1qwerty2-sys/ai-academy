@@ -1,0 +1,207 @@
+.flow-canvas {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--bg);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  --xy-connectionline-stroke: var(--accent);
+  --xy-connectionline-stroke-width: 2;
+  --xy-attribution-background-color: var(--panel);
+}
+.flow-canvas .react-flow__attribution a {
+  color: var(--muted);
+  font-size: 10px;
+}
+.flow-canvas .react-flow__node-block {
+  border-radius: 17px;
+}
+.flow-block {
+  --signal: #83caff;
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 154px;
+  height: 76px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 11px;
+  text-align: left;
+  border: 1.5px solid color-mix(in srgb, var(--signal) 31%, var(--line));
+  border-radius: 17px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 95%, var(--signal));
+  box-shadow: 0 5px 15px #0001;
+}
+.flow-block.agent {
+  --signal: #c4a4ff;
+}
+.flow-block.io {
+  --signal: var(--accent);
+}
+[data-theme='light'] .flow-block.service {
+  --signal: #1769ac;
+}
+[data-theme='light'] .flow-block.agent {
+  --signal: #7545b9;
+}
+.flow-block .flow-caption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-transform: uppercase;
+  color: var(--signal);
+  font-size: 10px;
+  font-weight: 720;
+  line-height: 16px;
+  letter-spacing: 1px;
+}
+.flow-block strong,
+.flow-block > span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.flow-block strong {
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.35px;
+}
+.flow-block > span {
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--muted);
+}
+.flow-block .flow-alert {
+  display: none;
+  margin-left: auto;
+}
+.flow-canvas .fault .flow-block {
+  --signal: var(--danger);
+  border-color: var(--danger);
+}
+.flow-canvas .fault .flow-alert {
+  display: block;
+}
+.flow-canvas .live .flow-block {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.flow-canvas .flow-block .react-flow__handle {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--signal);
+  background: var(--panel);
+  color: var(--bg);
+}
+.flow-canvas .flow-block .react-flow__handle.source {
+  width: 19px;
+  height: 19px;
+  background: var(--signal);
+}
+.flow-canvas .flow-block .react-flow__handle > * {
+  pointer-events: none;
+}
+.flow-block .react-flow__handle.source::before,
+.flow-block .flow-append::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+.flow-block .react-flow__handle.source::before {
+  inset: -9px -16px -6px;
+}
+.flow-canvas .possible .flow-block .target,
+.flow-canvas .flow-block .react-flow__handle.valid {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent);
+  pointer-events: all;
+}
+.flow-canvas button {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  color: var(--text);
+  background: transparent;
+  touch-action: manipulation;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  border-radius: 14px;
+}
+.flow-canvas button:active {
+  opacity: 0.7;
+}
+.flow-block button.flow-append {
+  position: absolute;
+  top: 50%;
+  right: -34px;
+  transform: translateY(-50%);
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--accent);
+}
+.flow-tools,
+.flow-note {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  z-index: 6;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 5px 20px #0002;
+}
+.flow-tools {
+  right: 9px;
+  bottom: 12px;
+  flex-direction: column;
+}
+.flow-tools .flow-add {
+  background: var(--accent);
+  color: var(--bg);
+}
+.flow-note {
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  justify-content: space-between;
+  padding: 3px 4px 3px 14px;
+  line-height: 1.35;
+  font-size: 14px;
+  font-weight: 550;
+}
+.flow-note button {
+  flex-shrink: 0;
+}
+.flow-note button:first-child {
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--danger);
+  gap: 8px;
+  width: auto;
+  flex-shrink: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-canvas .react-flow__edge.animated path {
+    animation: none;
+  }
+}
